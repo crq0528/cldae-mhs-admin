@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ model.name }}{% endblock %}
+{% block page_title %}模型详情{% endblock %}
+{% block content %}
+<a href="{{ url_for('model_list') }}" class="btn btn-sm btn-outline-secondary mb-3">返回</a>
+<div class="card"><div class="card-body">
+  <h5>{{ model.name }} {{ model.version }}</h5>
+  <div class="detail-grid my-3">
+    <div class="detail-item"><div class="k">任务类型</div><div class="v">{{ model.task_type }}</div></div>
+    <div class="detail-item"><div class="k">被试内准确率</div><div class="v">{{ model.accuracy_within }}%</div></div>
+    <div class="detail-item"><div class="k">跨被试准确率</div><div class="v">{{ model.accuracy_cross }}%</div></div>
+    <div class="detail-item"><div class="k">状态</div><div class="v">{% if model.is_active %}已激活{% else %}未激活{% endif %}</div></div>
+  </div>
+  <p><strong>权重路径：</strong><code>{{ model.weight_path }}</code></p>
+  <p>{{ model.description }}</p>
+  <p class="text-muted small">对应论文第三章 CLDAE 双阶段框架；预训练采用 Min-Max 对比损失，微调用于情绪分类。</p>
+</div></div>
+{% endblock %}

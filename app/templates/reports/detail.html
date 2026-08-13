@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ report.report_no }}{% endblock %}
+{% block page_title %}筛查报告详情{% endblock %}
+{% block content %}
+<a href="{{ url_for('report_list') }}" class="btn btn-sm btn-outline-secondary mb-3">返回列表</a>
+<div class="card"><div class="card-body">
+  <h5>{{ report.title }}</h5>
+  <p class="text-muted small">报告编号：{{ report.report_no }} · 生成于 {{ report.generated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+  <hr>
+  <pre class="bg-light p-3 rounded" style="white-space:pre-wrap;font-family:inherit">{{ report.content }}</pre>
+  <div class="disclaimer-box mt-3">【免责声明】本报告仅供辅助筛查，不能替代临床诊断。请由具备资质的专业人员结合量表与访谈综合判断。</div>
+  <a href="{{ url_for('session_detail', sid=report.session_id) }}" class="btn btn-sm btn-outline-primary mt-3">查看关联会话</a>
+</div></div>
+{% endblock %}

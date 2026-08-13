@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ device.name }}{% endblock %}
+{% block page_title %}设备详情{% endblock %}
+{% block content %}
+<a href="{{ url_for('device_list') }}" class="btn btn-sm btn-outline-secondary mb-3">返回</a>
+<div class="card mb-3"><div class="card-body">
+  <h5>{{ device.name }}</h5>
+  <div class="detail-grid mt-2">
+    <div class="detail-item"><div class="k">型号</div><div class="v">{{ device.model }}</div></div>
+    <div class="detail-item"><div class="k">序列号</div><div class="v">{{ device.serial_no }}</div></div>
+    <div class="detail-item"><div class="k">状态</div><div class="v">{{ device.status }}</div></div>
+    <div class="detail-item"><div class="k">规格</div><div class="v">{{ device.channels }} 通道 / {{ device.sample_rate }} Hz</div></div>
+  </div>
+  {% if device.notes %}<p class="mt-2 text-muted">{{ device.notes }}</p>{% endif %}
+</div></div>
+<div class="card"><div class="card-header bg-white">使用该设备的筛查会话</div>
+<div class="card-body p-0"><table class="table mb-0">
+{% for s in sessions %}<tr><td><a href="{{ url_for('session_detail', sid=s.id) }}">{{ s.session_no }}</a></td><td>{{ s.visitor.name }}</td><td>{{ s.started_at.strftime('%Y-%m-%d') }}</td></tr>
+{% else %}<tr><td class="text-muted">暂无记录</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

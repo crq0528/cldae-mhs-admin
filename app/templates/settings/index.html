@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}系统配置{% endblock %}
+{% block page_title %}系统配置与数据安全{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-header bg-white"><strong>运行参数</strong></div>
+    <div class="card-body">
+      <form method="post">
+        {% for item in items %}
+        <div class="mb-3">
+          <label class="form-label">{{ item.description or item.key }}</label>
+          <input name="setting_{{ item.key }}" class="form-control" value="{{ item.value or '' }}">
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">保存配置</button>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-header bg-white"><strong>系统用户</strong></div>
+    <div class="card-body p-0"><table class="table mb-0"><thead><tr><th>用户名</th><th>姓名</th><th>角色</th></tr></thead>
+    <tbody>{% for u in users %}<tr><td>{{ u.username }}</td><td>{{ u.display_name }}</td><td>{{ u.role }}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+    <div class="card"><div class="card-body">
+      <h6><i class="bi bi-shield-lock"></i> 数据安全说明</h6>
+      <ul class="small text-muted mb-0">
+        <li>数据库文件位于本地 <code>data/cldae_mhs.db</code></li>
+        <li>默认不上传云端，适合演示与内网使用</li>
+        <li>敏感脑电数据需遵守伦理与隐私规范</li>
+      </ul>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

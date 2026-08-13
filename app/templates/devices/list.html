@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}设备管理{% endblock %}
+{% block page_title %}EEG 设备接入{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <form method="get">
+    <select name="status" class="form-select form-select-sm d-inline-block" style="width:120px" onchange="this.form.submit()">
+      <option value="">全部状态</option>
+      <option value="online" {% if status=='online' %}selected{% endif %}>在线</option>
+      <option value="offline" {% if status=='offline' %}selected{% endif %}>离线</option>
+      <option value="maintenance" {% if status=='maintenance' %}selected{% endif %}>维护中</option>
+    </select>
+  </form>
+  <a href="{{ url_for('device_form') }}" class="btn btn-sm btn-primary">添加设备</a>
+</div>
+<div class="card"><div class="card-body p-0">
+<table class="table table-hover mb-0">
+<thead><tr><th>名称</th><th>型号</th><th>序列号</th><th>通道</th><th>状态</th><th>最后连接</th><th></th></tr></thead>
+<tbody>
+{% for d in devices %}
+<tr>
+  <td><a href="{{ url_for('device_detail', did=d.id) }}">{{ d.name }}</a></td>
+  <td>{{ d.model }}</td>
+  <td><code>{{ d.serial_no }}</code></td>
+  <td>{{ d.channels }}ch @ {{ d.sample_rate }}Hz</td>
+  <td>
+    {% if d.status=='online' %}<span class="badge bg-success">在线</span>
+    {% elif d.status=='maintenance' %}<span class="badge bg-warning">维护</span>
+    {% else %}<span class="badge bg-secondary">离线</span>{% endif %}
+  </td>
+  <td class="small">{% if d.last_connected_at %}{{ d.last_connected_at.strftime('%Y-%m-%d %H:%M') }}{% else %}—{% endif %}</td>
+  <td><a href="{{ url_for('device_form', did=d.id) }}" class="btn btn-sm btn-outline-secondary">编辑</a></td>
+</tr>
+{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

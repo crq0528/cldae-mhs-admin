@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ visitor.name }}{% endblock %}
+{% block page_title %}来访者详情{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <a href="{{ url_for('visitor_list') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> 返回列表</a>
+  <a href="{{ url_for('visitor_form', vid=visitor.id) }}" class="btn btn-sm btn-primary">编辑</a>
+</div>
+<div class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title">{{ visitor.name }} <small class="text-muted">{{ visitor.code }}</small></h5>
+    <div class="detail-grid mt-3">
+      <div class="detail-item"><div class="k">性别</div><div class="v">{{ visitor.gender or '—' }}</div></div>
+      <div class="detail-item"><div class="k">年龄</div><div class="v">{{ visitor.age or '—' }}</div></div>
+      <div class="detail-item"><div class="k">联系电话</div><div class="v">{{ visitor.phone or '—' }}</div></div>
+      <div class="detail-item"><div class="k">建档时间</div><div class="v">{{ visitor.created_at.strftime('%Y-%m-%d') }}</div></div>
+    </div>
+    {% if visitor.notes %}<p class="mt-3 mb-0 text-muted"><strong>备注：</strong>{{ visitor.notes }}</p>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <div class="card-header bg-white"><strong>筛查记录</strong></div>
+  <div class="card-body p-0">
+    <table class="table mb-0">
+      <thead><tr><th>会话编号</th><th>类型</th><th>状态</th><th>风险等级</th><th>时间</th></tr></thead>
+      <tbody>
+      {% for s in sessions %}
+      <tr>
+        <td><a href="{{ url_for('session_detail', sid=s.id) }}">{{ s.session_no }}</a></td>
+        <td>{{ s.session_type }}</td>
+        <td>{{ s.status }}</td>
+        <td>{% if s.assessment %}<span class="badge bg-{{ RISK_BADGE[s.assessment.risk_level] }}">{{ s.assessment.risk_label }}</span>{% else %}—{% endif %}</td>
+        <td>{{ s.started_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center text-muted">暂无筛查记录</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

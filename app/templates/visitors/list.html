@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}来访者管理{% endblock %}
+{% block page_title %}来访者管理{% endblock %}
+{% block content %}
+<div class="filter-bar d-flex flex-wrap gap-2 align-items-end justify-content-between">
+  <form class="d-flex flex-wrap gap-2" method="get">
+    <input type="text" name="q" class="form-control form-control-sm" placeholder="搜索姓名/编号/电话" value="{{ q }}" style="width:200px">
+    <select name="gender" class="form-select form-select-sm" style="width:100px">
+      <option value="">全部性别</option>
+      <option value="男" {% if gender=='男' %}selected{% endif %}>男</option>
+      <option value="女" {% if gender=='女' %}selected{% endif %}>女</option>
+    </select>
+    <button class="btn btn-sm btn-primary">筛选</button>
+  </form>
+  <a href="{{ url_for('visitor_form') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> 新增来访者</a>
+</div>
+<div class="card">
+  <div class="card-body p-0">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>编号</th><th>姓名</th><th>性别</th><th>年龄</th><th>电话</th><th>筛查次数</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for v in visitors %}
+      <tr>
+        <td><code>{{ v.code }}</code></td>
+        <td><a href="{{ url_for('visitor_detail', vid=v.id) }}">{{ v.name }}</a></td>
+        <td>{{ v.gender or '—' }}</td>
+        <td>{{ v.age or '—' }}</td>
+        <td>{{ v.phone or '—' }}</td>
+        <td>{{ v.sessions.count() }}</td>
+        <td>
+          <a href="{{ url_for('visitor_form', vid=v.id) }}" class="btn btn-sm btn-outline-secondary">编辑</a>
+          <form action="{{ url_for('visitor_delete', vid=v.id) }}" method="post" class="d-inline" onsubmit="return confirm('确定删除？')">
+            <button class="btn btn-sm btn-outline-danger">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center text-muted py-4">暂无数据</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

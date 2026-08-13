@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}筛查会话{% endblock %}
+{% block page_title %}筛查会话{% endblock %}
+{% block content %}
+<div class="filter-bar">
+  <form class="row g-2 align-items-end" method="get">
+    <div class="col-auto"><input name="q" class="form-control form-control-sm" placeholder="会话号/姓名" value="{{ q }}"></div>
+    <div class="col-auto">
+      <select name="type" class="form-select form-select-sm">
+        <option value="">全部类型</option>
+        {% for t in ['初筛','复筛','随访'] %}
+        <option value="{{ t }}" {% if stype==t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <select name="status" class="form-select form-select-sm">
+        <option value="">全部状态</option>
+        {% for t in ['进行中','已完成','已取消'] %}
+        <option value="{{ t }}" {% if status==t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <select name="risk" class="form-select form-select-sm">
+        <option value="">全部风险</option>
+        <option value="green" {% if risk=='green' %}selected{% endif %}>正常</option>
+        <option value="yellow" {% if risk=='yellow' %}selected{% endif %}>关注</option>
+        <option value="red" {% if risk=='red' %}selected{% endif %}>预警</option>
+      </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-sm btn-primary">筛选</button></div>
+    <div class="col-auto ms-auto"><a href="{{ url_for('session_form') }}" class="btn btn-sm btn-primary">新建会话</a></div>
+  </form>
+</div>
+<div class="card"><div class="card-body p-0">
+<table class="table table-hover mb-0">
+<thead><tr><th>会话编号</th><th>来访者</th><th>类型</th><th>状态</th><th>PHQ-9</th><th>GAD-7</th><th>风险</th><th>时间</th><th></th></tr></thead>
+<tbody>
+{% for s in sessions %}
+<tr>
+  <td><a href="{{ url_for('session_detail', sid=s.id) }}">{{ s.session_no }}</a></td>
+  <td>{{ s.visitor.name }}</td>
+  <td>{{ s.session_type }}</td>
+  <td>{{ s.status }}</td>
+  <td>{{ s.phq9_score or '—' }}</td>
+  <td>{{ s.gad7_score or '—' }}</td>
+  <td>{% if s.assessment %}<span class="badge bg-{{ RISK_BADGE[s.assessment.risk_level] }}">{{ s.assessment.risk_label }}</span>{% else %}—{% endif %}</td>
+  <td class="small">{{ s.started_at.strftime('%m-%d %H:%M') }}</td>
+  <td><a href="{{ url_for('session_form', sid=s.id) }}" class="btn btn-sm btn-outline-secondary">编辑</a></td>
+</tr>
+{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

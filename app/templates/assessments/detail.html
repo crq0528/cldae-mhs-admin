@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}评估详情{% endblock %}
+{% block page_title %}健康评估详情{% endblock %}
+{% block content %}
+<a href="{{ url_for('assessment_list') }}" class="btn btn-sm btn-outline-secondary mb-3">返回</a>
+<div class="card"><div class="card-body">
+  <h5><span class="badge bg-{{ RISK_BADGE[item.risk_level] }}">{{ item.risk_label }}</span></h5>
+  <div class="detail-grid my-3">
+    <div class="detail-item"><div class="k">来访者</div><div class="v">{{ item.session.visitor.name }}</div></div>
+    <div class="detail-item"><div class="k">负性情绪占比</div><div class="v">{{ (item.negative_ratio * 100)|round(1) }}%</div></div>
+    <div class="detail-item"><div class="k">正性情绪占比</div><div class="v">{{ (item.positive_ratio * 100)|round(1) }}%</div></div>
+    <div class="detail-item"><div class="k">波动指数</div><div class="v">{{ item.volatility_index }}</div></div>
+  </div>
+  <p><strong>评估摘要：</strong>{{ item.summary }}</p>
+  <p><strong>建议：</strong>{{ item.suggestion }}</p>
+  <div class="disclaimer-box">本评估结果仅供辅助筛查，不能替代抑郁/焦虑等障碍的临床诊断。</div>
+</div></div>
+{% endblock %}

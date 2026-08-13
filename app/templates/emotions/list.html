@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}情绪识别{% endblock %}
+{% block page_title %}情绪识别记录{% endblock %}
+{% block content %}
+<div class="filter-bar d-flex gap-2">
+  <form class="d-flex gap-2" method="get">
+    <input name="q" class="form-control form-control-sm" placeholder="会话编号" value="{{ q }}">
+    <select name="label" class="form-select form-select-sm">
+      <option value="">全部情绪</option>
+      <option value="moved" {% if label=='moved' %}selected{% endif %}>感动</option>
+      <option value="anger" {% if label=='anger' %}selected{% endif %}>愤怒</option>
+      <option value="nervousness" {% if label=='nervousness' %}selected{% endif %}>紧张</option>
+    </select>
+    <button class="btn btn-sm btn-primary">筛选</button>
+  </form>
+</div>
+<p class="text-muted small">展示 CLDAE 模型在线推理产生的情绪识别结果（演示数据，最近 200 条）</p>
+<div class="card"><div class="card-body p-0">
+<table class="table table-hover mb-0">
+<thead><tr><th>时间</th><th>会话</th><th>来访者</th><th>识别结果</th><th>置信度</th><th>概率分布</th></tr></thead>
+<tbody>
+{% for r in records %}
+<tr>
+  <td class="small">{{ r.recorded_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+  <td><a href="{{ url_for('session_detail', sid=r.session_id) }}">{{ r.session.session_no }}</a></td>
+  <td>{{ r.session.visitor.name }}</td>
+  <td><span class="badge badge-emotion-{{ r.emotion_label }}">{{ r.emotion_cn }}</span></td>
+  <td>{{ (r.confidence * 100)|round(1) }}%</td>
+  <td class="small text-muted">M{{ (r.prob_moved*100)|int }}% A{{ (r.prob_anger*100)|int }}% N{{ (r.prob_nervousness*100)|int }}%</td>
+</tr>
+{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

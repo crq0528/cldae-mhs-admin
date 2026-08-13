@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}设备表单{% endblock %}
+{% block page_title %}{% if device %}编辑设备{% else %}添加设备{% endif %}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px"><div class="card-body">
+<form method="post">
+  <div class="mb-3"><label class="form-label">设备名称</label><input name="name" class="form-control" required value="{{ device.name if device else '' }}"></div>
+  <div class="mb-3"><label class="form-label">型号</label><input name="model" class="form-control" value="{{ device.model if device else 'Emotiv EPOC X' }}"></div>
+  <div class="mb-3"><label class="form-label">序列号</label><input name="serial_no" class="form-control" value="{{ device.serial_no if device else '' }}"></div>
+  <div class="mb-3"><label class="form-label">状态</label>
+    <select name="status" class="form-select">
+      {% for s in ['online','offline','maintenance'] %}
+      <option value="{{ s }}" {% if device and device.status==s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="row">
+    <div class="col-6 mb-3"><label class="form-label">通道数</label><input name="channels" type="number" class="form-control" value="{{ device.channels if device else 14 }}"></div>
+    <div class="col-6 mb-3"><label class="form-label">采样率</label><input name="sample_rate" type="number" class="form-control" value="{{ device.sample_rate if device else 128 }}"></div>
+  </div>
+  <div class="mb-3"><label class="form-label">备注</label><textarea name="notes" class="form-control" rows="2">{{ device.notes if device else '' }}</textarea></div>
+  <button type="submit" class="btn btn-primary">保存</button>
+  <a href="{{ url_for('device_list') }}" class="btn btn-outline-secondary">取消</a>
+</form>
+</div></div>
+{% endblock %}

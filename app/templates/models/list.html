@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}模型管理{% endblock %}
+{% block page_title %}CLDAE 模型管理{% endblock %}
+{% block content %}
+<p class="text-muted">管理 CLDAE 预训练/微调权重配置，当前激活模型用于在线情绪识别推理。</p>
+<div class="row g-3">
+{% for m in models %}
+<div class="col-md-6">
+  <div class="card h-100 {% if m.is_active %}border-primary{% endif %}">
+    <div class="card-body">
+      <div class="d-flex justify-content-between">
+        <h5>{{ m.name }} <small class="text-muted">{{ m.version }}</small></h5>
+        {% if m.is_active %}<span class="badge bg-primary">当前使用</span>{% endif %}
+      </div>
+      <p class="text-muted small mb-2">{{ m.task_type }}</p>
+      <p class="mb-1">被试内 Acc：<strong>{{ m.accuracy_within }}%</strong> · 跨被试 Acc：<strong>{{ m.accuracy_cross }}%</strong></p>
+      <p class="small text-muted mb-3">{{ m.description }}</p>
+      <code class="small d-block mb-3">{{ m.weight_path }}</code>
+      <a href="{{ url_for('model_detail', mid=m.id) }}" class="btn btn-sm btn-outline-primary">详情</a>
+      {% if not m.is_active %}
+      <form action="{{ url_for('model_activate', mid=m.id) }}" method="post" class="d-inline">
+        <button class="btn btn-sm btn-primary">设为激活</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ sess.session_no }}{% endblock %}
+{% block page_title %}筛查会话详情{% endblock %}
+{% block content %}
+<a href="{{ url_for('session_list') }}" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left"></i> 返回</a>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3">
+      <div class="card-header bg-white"><strong>会话信息</strong></div>
+      <div class="card-body">
+        <div class="detail-grid">
+          <div class="detail-item"><div class="k">编号</div><div class="v">{{ sess.session_no }}</div></div>
+          <div class="detail-item"><div class="k">来访者</div><div class="v"><a href="{{ url_for('visitor_detail', vid=sess.visitor_id) }}">{{ sess.visitor.name }}</a></div></div>
+          <div class="detail-item"><div class="k">类型</div><div class="v">{{ sess.session_type }}</div></div>
+          <div class="detail-item"><div class="k">状态</div><div class="v">{{ sess.status }}</div></div>
+          <div class="detail-item"><div class="k">时长</div><div class="v">{{ sess.duration_minutes or '—' }} 分钟</div></div>
+          <div class="detail-item"><div class="k">PHQ-9 / GAD-7</div><div class="v">{{ sess.phq9_score or '—' }} / {{ sess.gad7_score or '—' }}</div></div>
+        </div>
+      </div>
+    </div>
+    {% if sess.assessment %}
+    <div class="card mb-3">
+      <div class="card-header bg-white"><strong>健康评估</strong></div>
+      <div class="card-body">
+        <p><span class="badge bg-{{ RISK_BADGE[sess.assessment.risk_level] }} fs-6">{{ sess.assessment.risk_label }}</span></p>
+        <p>负性情绪占比：<strong>{{ (sess.assessment.negative_ratio * 100)|round(1) }}%</strong></p>
+        <p>波动指数：{{ sess.assessment.volatility_index }}</p>
+        <p class="mb-0">{{ sess.assessment.suggestion }}</p>
+        <a href="{{ url_for('assessment_detail', aid=sess.assessment.id) }}" class="btn btn-sm btn-outline-primary mt-2">查看评估详情</a>
+      </div>
+    </div>
+    {% endif %}
+    {% if sess.report %}
+    <div class="card">
+      <div class="card-header bg-white"><strong>筛查报告</strong></div>
+      <div class="card-body">
+        <p>{{ sess.report.title }}</p>
+        <a href="{{ url_for('report_detail', rid=sess.report.id) }}" class="btn btn-sm btn-primary">查看完整报告</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header bg-white"><strong>CLDAE 情绪识别记录（{{ emotions|length }} 条）</strong></div>
+      <div class="card-body p-0" style="max-height:480px;overflow:auto">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>时间</th><th>情绪</th><th>置信度</th></tr></thead>
+          <tbody>
+          {% for e in emotions %}
+          <tr>
+            <td class="small">{{ e.recorded_at.strftime('%H:%M:%S') }}</td>
+            <td><span class="badge badge-emotion-{{ e.emotion_label }}">{{ e.emotion_cn }}</span></td>
+            <td>{{ (e.confidence * 100)|round(1) }}%</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
