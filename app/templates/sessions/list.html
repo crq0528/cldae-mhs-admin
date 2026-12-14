@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}筛查会话{% endblock %}
-{% block page_title %}筛查会话{% endblock %}
+{% block title %}筛查运行{% endblock %}
+{% block page_title %}筛查运行 (Run){% endblock %}
 {% block content %}
 <div class="filter-bar">
   <form class="row g-2 align-items-end" method="get">
-    <div class="col-auto"><input name="q" class="form-control form-control-sm" placeholder="会话号/姓名" value="{{ q }}"></div>
+    <div class="col-auto"><input name="q" class="form-control form-control-sm" placeholder="运行号/姓名" value="{{ q }}"></div>
     <div class="col-auto">
       <select name="type" class="form-select form-select-sm">
         <option value="">全部类型</option>
@@ -30,12 +30,12 @@
       </select>
     </div>
     <div class="col-auto"><button class="btn btn-sm btn-primary">筛选</button></div>
-    <div class="col-auto ms-auto"><a href="{{ url_for('session_form') }}" class="btn btn-sm btn-primary">新建会话</a></div>
+    <div class="col-auto ms-auto"><a href="{{ url_for('session_form') }}" class="btn btn-sm btn-primary">新建运行</a></div>
   </form>
 </div>
 <div class="card"><div class="card-body p-0">
 <table class="table table-hover mb-0">
-<thead><tr><th>会话编号</th><th>来访者</th><th>类型</th><th>状态</th><th>PHQ-9</th><th>GAD-7</th><th>风险</th><th>时间</th><th></th></tr></thead>
+<thead><tr><th>运行编号</th><th>来访者</th><th>类型</th><th>状态</th><th>PHQ-9</th><th>GAD-7</th><th>风险决策</th><th>时间</th><th></th></tr></thead>
 <tbody>
 {% for s in sessions %}
 <tr>

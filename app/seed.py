@@ -98,7 +98,7 @@ def _seed_models() -> None:
 
 def _seed_settings() -> None:
     settings = [
-        SystemSetting(key="system_name", value="CLDAE-MHS 情绪辅助筛查系统", description="系统名称"),
+        SystemSetting(key="system_name", value="CLDAE-MHS 多 Agent 筛查协作台", description="系统名称"),
         SystemSetting(key="negative_threshold_yellow", value="0.60", description="黄色预警负性情绪占比阈值"),
         SystemSetting(key="negative_threshold_red", value="0.75", description="红色预警负性情绪占比阈值"),
         SystemSetting(key="window_seconds", value="3", description="EEG分析窗口长度(秒)"),
@@ -125,8 +125,6 @@ def _seed_visitors_and_sessions() -> None:
 
     counselor = User.query.filter_by(username="counselor").first()
     device = Device.query.filter_by(status="online").first()
-    emotions = ["moved", "anger", "nervousness"]
-    weights = {"moved": 0.35, "anger": 0.30, "nervousness": 0.35}
 
     for i, visitor in enumerate(visitors):
         for j, stype in enumerate(["初筛", "复筛", "随访"][: 2 if i < 3 else 1]):
@@ -148,27 +146,14 @@ def _seed_visitors_and_sessions() -> None:
             db.session.add(session)
             db.session.flush()
 
-            neg_count = 0
-            records = []
-            for k in range(20):
-                label = random.choices(emotions, weights=[weights[e] for e in emotions])[0]
-                if label != "moved":
-                    neg_count += 1
-                probs = _random_probs(label)
-                records.append(
-                    EmotionRecord(
-                        session_id=session.id,
-                        recorded_at=started + timedelta(seconds=3 * k),
-                        emotion_label=label,
-                        confidence=round(random.uniform(0.62, 0.96), 3),
-                        prob_moved=probs[0],
-                        prob_anger=probs[1],
-                        prob_nervousness=probs[2],
-                    )
-                )
+            # First visitor 初筛: smoother staged trajectory for thesis screenshots
+            showcase = i == 0 and j == 0
+            n_points = 40 if showcase else 24
+            records = _build_emotion_records(session.id, started, n_points, showcase=showcase)
             db.session.add_all(records)
 
-            neg_ratio = neg_count / 20
+            neg_count = sum(1 for r in records if r.emotion_label != "moved")
+            neg_ratio = neg_count / n_points
             risk = "green" if neg_ratio < 0.55 else ("yellow" if neg_ratio < 0.72 else "red")
             assessment = HealthAssessment(
                 session_id=session.id,
@@ -209,3 +194,52 @@ def _random_probs(label: str) -> tuple:
     probs[others[0]] = round(rest * 0.55, 3)
     probs[others[1]] = round(rest * 0.45, 3)
     return probs["moved"], probs["anger"], probs["nervousness"]
+
+
+def _softmax3(a: float, b: float, c: float) -> tuple:
+    import math
+
+    vals = [a, b, c]
+    m = max(vals)
+    exps = [math.exp(v - m) for v in vals]
+    s = sum(exps) or 1.0
+    return tuple(round(e / s, 3) for e in exps)
+
+
+def _build_emotion_records(session_id: int, started: datetime, n_points: int, showcase: bool = False):
+    """Build emotion series. Showcase mode uses staged trends suitable for paper figures."""
+    records = []
+    emotions = ["moved", "anger", "nervousness"]
+    for k in range(n_points):
+        t = k / max(n_points - 1, 1)
+        if showcase:
+            # Stage: calm(moved) -> nervous rise -> anger peak -> recover to moved
+            if t < 0.25:
+                logits = (1.6 + random.uniform(-0.2, 0.2), 0.2, 0.4)
+            elif t < 0.5:
+                logits = (0.6, 0.3, 1.4 + (t - 0.25) * 2)
+            elif t < 0.72:
+                logits = (0.3, 1.7 + (t - 0.5) * 1.5, 0.8)
+            else:
+                logits = (1.5 + (t - 0.72) * 2, 0.4, 0.5)
+            probs = _softmax3(*logits)
+            label = emotions[max(range(3), key=lambda i: probs[i])]
+            confidence = round(max(probs) + random.uniform(0.02, 0.08), 3)
+            confidence = min(confidence, 0.98)
+        else:
+            label = random.choices(emotions, weights=[0.35, 0.30, 0.35])[0]
+            probs = _random_probs(label)
+            confidence = round(random.uniform(0.62, 0.96), 3)
+
+        records.append(
+            EmotionRecord(
+                session_id=session_id,
+                recorded_at=started + timedelta(seconds=3 * k),
+                emotion_label=label,
+                confidence=confidence,
+                prob_moved=probs[0],
+                prob_anger=probs[1],
+                prob_nervousness=probs[2],
+            )
+        )
+    return records

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}编辑会话{% endblock %}
-{% block page_title %}{% if sess %}编辑筛查会话{% else %}新建筛查会话{% endif %}{% endblock %}
+{% block title %}{% if sess %}编辑运行{% else %}新建运行{% endif %}{% endblock %}
+{% block page_title %}{% if sess %}编辑筛查运行{% else %}新建筛查运行{% endif %}{% endblock %}
 {% block content %}
 <div class="card" style="max-width:640px"><div class="card-body">
 <form method="post">
   <div class="mb-3">
-    <label class="form-label">来访者 *</label>
+    <label class="form-label">来访者（Run 上下文）*</label>
     <select name="visitor_id" class="form-select" required>
       <option value="">请选择</option>
       {% for v in visitors %}
@@ -14,7 +14,7 @@
     </select>
   </div>
   <div class="mb-3">
-    <label class="form-label">设备</label>
+    <label class="form-label">感知设备</label>
     <select name="device_id" class="form-select">
       <option value="">未指定</option>
       {% for d in devices %}

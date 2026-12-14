@@ -1,39 +1,60 @@
 {% extends "base.html" %}
-{% block title %}仪表盘{% endblock %}
-{% block page_title %}仪表盘{% endblock %}
+{% block title %}运行总览{% endblock %}
+{% block page_title %}运行总览{% endblock %}
 {% block content %}
 <div class="disclaimer-box mb-4">
   <i class="bi bi-exclamation-triangle"></i>
-  本系统用于情绪状态<strong>辅助筛查</strong>演示，不能替代临床诊断。所有风险提示需由专业人员综合解读。
+  多 Agent 协作完成情绪状态<strong>辅助筛查</strong>演示，不能替代临床诊断。所有风险提示需由专业人员综合解读。
 </div>
 <div class="row g-3 mb-4">
   <div class="col-md-3">
-    <div class="stat-card d-flex justify-content-between align-items-start">
-      <div>
-        <div class="label">来访者总数</div>
-        <div class="value">{{ stats.visitors }}</div>
-      </div>
-      <div class="icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-people"></i></div>
-    </div>
-  </div>
-  <div class="col-md-3">
     <div class="stat-card">
-      <div class="label">筛查会话</div>
+      <div class="label">筛查运行 (Run)</div>
       <div class="value">{{ stats.sessions }}</div>
       <small class="text-muted">今日 {{ stats.sessions_today }} 次</small>
     </div>
   </div>
   <div class="col-md-3">
     <div class="stat-card">
-      <div class="label">筛查报告</div>
+      <div class="label">情绪 Agent 记录</div>
+      <div class="value">{{ stats.emotions }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="label">报告 Agent 产出</div>
       <div class="value">{{ stats.reports }}</div>
     </div>
   </div>
   <div class="col-md-3">
     <div class="stat-card">
-      <div class="label">需关注评估</div>
+      <div class="label">需关注决策</div>
       <div class="value text-warning">{{ stats.yellow_red }}</div>
-      <small class="text-muted">黄/红级提示</small>
+      <small class="text-muted">评估 Agent · 黄/红级</small>
+    </div>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card d-flex justify-content-between align-items-start">
+      <div>
+        <div class="label">来访者上下文</div>
+        <div class="value">{{ stats.visitors }}</div>
+      </div>
+      <div class="icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-people"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="label">评估 Agent 决策</div>
+      <div class="value">{{ stats.assessments }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="label">情绪 Agent 能力包</div>
+      <div class="value" style="font-size:18px">{{ active_model.name if active_model else '—' }}</div>
+      <small class="text-muted">{% if active_model %}{{ active_model.version }} · 已激活{% else %}未激活模型{% endif %}</small>
     </div>
   </div>
 </div>
@@ -41,12 +62,15 @@
   <div class="col-lg-8">
     <div class="card">
       <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <strong>最近筛查会话</strong>
-        <a href="{{ url_for('session_list') }}" class="btn btn-sm btn-outline-primary">查看全部</a>
+        <strong>最近筛查运行</strong>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('agent_catalog') }}" class="btn btn-sm btn-outline-secondary">Agent 目录</a>
+          <a href="{{ url_for('session_list') }}" class="btn btn-sm btn-outline-primary">全部运行</a>
+        </div>
       </div>
       <div class="card-body p-0">
         <table class="table table-hover mb-0">
-          <thead><tr><th>会话编号</th><th>来访者</th><th>类型</th><th>状态</th><th>风险</th><th>时间</th></tr></thead>
+          <thead><tr><th>运行编号</th><th>来访者</th><th>类型</th><th>状态</th><th>风险决策</th><th>时间</th></tr></thead>
           <tbody>
           {% for s in recent_sessions %}
           <tr>
@@ -69,7 +93,7 @@
   </div>
   <div class="col-lg-4">
     <div class="card">
-      <div class="card-header bg-white"><strong>健康评估分布</strong></div>
+      <div class="card-header bg-white"><strong>评估 Agent · 风险分布</strong></div>
       <div class="card-body">
         <div class="mb-3">
           <div class="d-flex justify-content-between mb-1"><span class="risk-green">正常关注</span><span>{{ risk_dist.green }}</span></div>
@@ -84,7 +108,7 @@
           <div class="progress" style="height:8px"><div class="progress-bar bg-danger" style="width:{{ (risk_dist.red / (risk_dist.green + risk_dist.yellow + risk_dist.red + 0.001) * 100)|int }}%"></div></div>
         </div>
         <hr>
-        <p class="small text-muted mb-0"><i class="bi bi-broadcast"></i> 在线设备：{{ stats.devices_online }} 台</p>
+        <p class="small text-muted mb-0"><i class="bi bi-broadcast"></i> 感知设备在线：{{ stats.devices_online }} 台</p>
       </div>
     </div>
   </div>

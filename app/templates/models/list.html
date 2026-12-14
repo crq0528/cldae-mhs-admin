@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}模型管理{% endblock %}
-{% block page_title %}CLDAE 模型管理{% endblock %}
+{% block title %}模型能力{% endblock %}
+{% block page_title %}模型能力 · 情绪 Agent 能力包{% endblock %}
 {% block content %}
-<p class="text-muted">管理 CLDAE 预训练/微调权重配置，当前激活模型用于在线情绪识别推理。</p>
+<p class="text-muted">管理 CLDAE 预训练/微调权重配置；当前激活模型作为情绪识别 Agent 的推理能力包。</p>
 <div class="row g-3">
 {% for m in models %}
 <div class="col-md-6">

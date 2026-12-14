@@ -12,6 +12,7 @@ from flask import (
     url_for,
 )
 from sqlalchemy import or_
+from sqlalchemy.orm import joinedload
 
 from app.extensions import db
 from app.models import (
@@ -49,6 +50,22 @@ def get_current_user():
     return User.query.get(uid) if uid else None
 
 
+def emotion_records_to_chart(records):
+    """Serialize emotion rows for Chart.js timelines."""
+    return [
+        {
+            "t": r.recorded_at.strftime("%H:%M:%S"),
+            "label": r.emotion_label,
+            "label_cn": r.emotion_cn,
+            "confidence": float(r.confidence or 0),
+            "prob_moved": float(r.prob_moved or 0),
+            "prob_anger": float(r.prob_anger or 0),
+            "prob_nervousness": float(r.prob_nervousness or 0),
+        }
+        for r in records
+    ]
+
+
 def register_routes(app: Flask) -> None:
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -83,6 +100,8 @@ def register_routes(app: Flask) -> None:
                 ScreeningSession.started_at >= datetime.utcnow().replace(hour=0, minute=0, second=0)
             ).count(),
             "reports": ScreeningReport.query.count(),
+            "emotions": EmotionRecord.query.count(),
+            "assessments": HealthAssessment.query.count(),
             "devices_online": Device.query.filter_by(status="online").count(),
             "yellow_red": HealthAssessment.query.filter(
                 HealthAssessment.risk_level.in_(["yellow", "red"])
@@ -96,11 +115,44 @@ def register_routes(app: Flask) -> None:
             "yellow": HealthAssessment.query.filter_by(risk_level="yellow").count(),
             "red": HealthAssessment.query.filter_by(risk_level="red").count(),
         }
+        active_model = ModelConfig.query.filter_by(is_active=True).first()
         return render_template(
             "dashboard/index.html",
             stats=stats,
             recent_sessions=recent_sessions,
             risk_dist=risk_dist,
+            active_model=active_model,
+            user=get_current_user(),
+        )
+
+    @app.route("/agents")
+    @login_required
+    def agent_catalog():
+        stats = {
+            "sessions": ScreeningSession.query.count(),
+            "emotions": EmotionRecord.query.count(),
+            "assessments": HealthAssessment.query.count(),
+            "reports": ScreeningReport.query.count(),
+            "devices_online": Device.query.filter_by(status="online").count(),
+            "yellow_red": HealthAssessment.query.filter(
+                HealthAssessment.risk_level.in_(["yellow", "red"])
+            ).count(),
+        }
+        active_model = ModelConfig.query.filter_by(is_active=True).first()
+
+        def setting_val(key, default):
+            item = SystemSetting.query.filter_by(key=key).first()
+            return item.value if item else default
+
+        thresholds = {
+            "yellow": setting_val("negative_threshold_yellow", "0.60"),
+            "red": setting_val("negative_threshold_red", "0.75"),
+        }
+        return render_template(
+            "agents/catalog.html",
+            stats=stats,
+            active_model=active_model,
+            thresholds=thresholds,
             user=get_current_user(),
         )
 
@@ -210,7 +262,13 @@ def register_routes(app: Flask) -> None:
     def session_detail(sid):
         sess = ScreeningSession.query.get_or_404(sid)
         emotions = sess.emotion_records.order_by(EmotionRecord.recorded_at).all()
-        return render_template("sessions/detail.html", sess=sess, emotions=emotions, user=get_current_user())
+        return render_template(
+            "sessions/detail.html",
+            sess=sess,
+            emotions=emotions,
+            emotion_chart_data=emotion_records_to_chart(emotions),
+            user=get_current_user(),
+        )
 
     @app.route("/sessions/new", methods=["GET", "POST"])
     @app.route("/sessions/<int:sid>/edit", methods=["GET", "POST"])
@@ -266,7 +324,7 @@ def register_routes(app: Flask) -> None:
         sess = ScreeningSession.query.get_or_404(sid)
         db.session.delete(sess)
         db.session.commit()
-        flash("已删除筛查会话", "info")
+        flash("已删除筛查运行", "info")
         return redirect(url_for("session_list"))
 
     # ---- Emotions ----
@@ -275,13 +333,42 @@ def register_routes(app: Flask) -> None:
     def emotion_list():
         q = request.args.get("q", "").strip()
         label = request.args.get("label", "")
-        query = EmotionRecord.query.join(ScreeningSession)
+        session_id = request.args.get("session_id", type=int)
+
+        query = EmotionRecord.query.join(ScreeningSession).options(
+            joinedload(EmotionRecord.session).joinedload(ScreeningSession.visitor)
+        )
         if q:
             query = query.filter(ScreeningSession.session_no.contains(q))
         if label:
             query = query.filter(EmotionRecord.emotion_label == label)
+        if session_id:
+            query = query.filter(EmotionRecord.session_id == session_id)
         records = query.order_by(EmotionRecord.recorded_at.desc()).limit(200).all()
-        return render_template("emotions/list.html", records=records, q=q, label=label, user=get_current_user())
+
+        sessions = (
+            ScreeningSession.query.options(joinedload(ScreeningSession.visitor))
+            .order_by(ScreeningSession.started_at.desc())
+            .all()
+        )
+        selected_session = ScreeningSession.query.get(session_id) if session_id else None
+        chart_records = []
+        if selected_session:
+            chart_src = (
+                selected_session.emotion_records.order_by(EmotionRecord.recorded_at).all()
+            )
+            chart_records = emotion_records_to_chart(chart_src)
+
+        return render_template(
+            "emotions/list.html",
+            records=records,
+            q=q,
+            label=label,
+            sessions=sessions,
+            selected_session=selected_session,
+            chart_records=chart_records,
+            user=get_current_user(),
+        )
 
     # ---- Assessments ----
     @app.route("/assessments")
@@ -409,7 +496,7 @@ def register_routes(app: Flask) -> None:
                     if item:
                         item.value = request.form.get(key, "")
             db.session.commit()
-            flash("系统配置已保存", "success")
+            flash("策略配置已保存", "success")
             return redirect(url_for("settings"))
         items = SystemSetting.query.order_by(SystemSetting.id).all()
         users = User.query.order_by(User.id).all()

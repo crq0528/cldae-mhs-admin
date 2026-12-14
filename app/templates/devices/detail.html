@@ -13,7 +13,7 @@
   </div>
   {% if device.notes %}<p class="mt-2 text-muted">{{ device.notes }}</p>{% endif %}
 </div></div>
-<div class="card"><div class="card-header bg-white">使用该设备的筛查会话</div>
+<div class="card"><div class="card-header bg-white">使用该设备的筛查运行</div>
 <div class="card-body p-0"><table class="table mb-0">
 {% for s in sessions %}<tr><td><a href="{{ url_for('session_detail', sid=s.id) }}">{{ s.session_no }}</a></td><td>{{ s.visitor.name }}</td><td>{{ s.started_at.strftime('%Y-%m-%d') }}</td></tr>
 {% else %}<tr><td class="text-muted">暂无记录</td></tr>{% endfor %}

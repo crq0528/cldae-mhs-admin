@@ -4,8 +4,8 @@
 {% block auth_content %}
 <div class="login-page">
   <div class="login-card">
-    <h1><i class="bi bi-activity text-primary"></i> CLDAE-MHS</h1>
-    <p class="subtitle">EEG 情绪辅助筛查 · 本地演示管理系统</p>
+    <h1><i class="bi bi-robot text-primary"></i> CLDAE-MHS</h1>
+    <p class="subtitle">多 Agent 情绪辅助筛查 · 本地 Web 协作台</p>
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
       <div class="alert alert-{{ category }} py-2">{{ message }}</div>

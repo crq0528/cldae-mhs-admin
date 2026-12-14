@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Agent 目录{% endblock %}
+{% block page_title %}Agent 目录{% endblock %}
+{% block content %}
+<div class="disclaimer-box mb-4">
+  <i class="bi bi-exclamation-triangle"></i>
+  三 Agent 协作完成情绪辅助筛查；本目录仅编排演示，<strong>不能替代临床诊断</strong>。
+</div>
+
+<div class="agent-pipeline mb-4">
+  <div class="agent-pipeline-step">
+    <span class="step-no">Run</span>
+    <div>
+      <strong>筛查编排</strong>
+      <small>绑定来访者 · 设备 · 量表</small>
+    </div>
+  </div>
+  <div class="agent-pipeline-arrow"><i class="bi bi-chevron-right"></i></div>
+  <div class="agent-pipeline-step">
+    <span class="step-no">1</span>
+    <div>
+      <strong>情绪识别</strong>
+      <small>CLDAE 窗口推理</small>
+    </div>
+  </div>
+  <div class="agent-pipeline-arrow"><i class="bi bi-chevron-right"></i></div>
+  <div class="agent-pipeline-step">
+    <span class="step-no">2</span>
+    <div>
+      <strong>风险评估</strong>
+      <small>策略阈值决策</small>
+    </div>
+  </div>
+  <div class="agent-pipeline-arrow"><i class="bi bi-chevron-right"></i></div>
+  <div class="agent-pipeline-step">
+    <span class="step-no">3</span>
+    <div>
+      <strong>报告生成</strong>
+      <small>结构化产出</small>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card agent-card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div class="agent-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-heart-pulse"></i></div>
+          <span class="badge bg-primary">Step 1</span>
+        </div>
+        <h5 class="mb-1">情绪识别 Agent</h5>
+        <p class="text-muted small mb-3">对 EEG 窗口做 CLDAE 三分类（感动 / 愤怒 / 紧张），输出概率时序与置信度。</p>
+        <div class="agent-meta mb-3">
+          <div><span class="k">输入</span><span class="v">EEG 窗口流</span></div>
+          <div><span class="k">工具</span><span class="v">感知设备 · {{ stats.devices_online }} 台在线</span></div>
+          <div><span class="k">能力包</span><span class="v">{{ active_model.name if active_model else '未激活模型' }}{% if active_model %} · {{ active_model.version }}{% endif %}</span></div>
+          <div><span class="k">运行记录</span><span class="v">{{ stats.emotions }} 条</span></div>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('emotion_list') }}" class="btn btn-sm btn-primary">查看运行记录</a>
+          <a href="{{ url_for('model_list') }}" class="btn btn-sm btn-outline-secondary">模型能力</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card agent-card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div class="agent-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-shield-check"></i></div>
+          <span class="badge bg-warning text-dark">Step 2</span>
+        </div>
+        <h5 class="mb-1">风险评估 Agent</h5>
+        <p class="text-muted small mb-3">综合情绪产出、量表分与策略阈值，给出三色风险、摘要与建议。</p>
+        <div class="agent-meta mb-3">
+          <div><span class="k">输入</span><span class="v">情绪产出 + PHQ-9 / GAD-7</span></div>
+          <div><span class="k">策略</span><span class="v">黄 {{ thresholds.yellow }} · 红 {{ thresholds.red }}</span></div>
+          <div><span class="k">决策记录</span><span class="v">{{ stats.assessments }} 条</span></div>
+          <div><span class="k">需关注</span><span class="v text-warning">{{ stats.yellow_red }} 条黄/红</span></div>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('assessment_list') }}" class="btn btn-sm btn-primary">查看决策记录</a>
+          <a href="{{ url_for('settings') }}" class="btn btn-sm btn-outline-secondary">策略配置</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card agent-card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div class="agent-icon bg-success bg-opacity-10 text-success"><i class="bi bi-file-earmark-medical"></i></div>
+          <span class="badge bg-success">Step 3</span>
+        </div>
+        <h5 class="mb-1">报告生成 Agent</h5>
+        <p class="text-muted small mb-3">汇总 Run 上下文与评估结论，生成带免责声明的筛查报告正文。</p>
+        <div class="agent-meta mb-3">
+          <div><span class="k">输入</span><span class="v">评估结论 + Run 元数据</span></div>
+          <div><span class="k">产出</span><span class="v">结构化筛查报告</span></div>
+          <div><span class="k">产出物</span><span class="v">{{ stats.reports }} 份</span></div>
+          <div><span class="k">关联 Run</span><span class="v">{{ stats.sessions }} 次</span></div>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('report_list') }}" class="btn btn-sm btn-primary">查看产出物</a>
+          <a href="{{ url_for('session_list') }}" class="btn btn-sm btn-outline-secondary">筛查运行</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <strong>如何发起一次协作 Run</strong>
+    <a href="{{ url_for('session_form') }}" class="btn btn-sm btn-primary">新建筛查运行</a>
+  </div>
+  <div class="card-body">
+    <ol class="mb-0 small text-muted">
+      <li class="mb-2">在「来访者」确认或新建主体上下文</li>
+      <li class="mb-2">在「筛查运行」发起 Run，绑定感知设备与量表分</li>
+      <li class="mb-2">打开 Run 详情查看三 Agent 协作轨迹与情绪可视化</li>
+      <li>需要时下钻各 Agent 的运行 / 决策 / 产出记录</li>
+    </ol>
+  </div>
+</div>
+{% endblock %}

@@ -1,20 +1,68 @@
 {% extends "base.html" %}
-{% block title %}情绪识别{% endblock %}
-{% block page_title %}情绪识别记录{% endblock %}
+{% block title %}情绪识别 Agent{% endblock %}
+{% block page_title %}情绪识别 Agent · 运行记录{% endblock %}
 {% block content %}
-<div class="filter-bar d-flex gap-2">
-  <form class="d-flex gap-2" method="get">
-    <input name="q" class="form-control form-control-sm" placeholder="会话编号" value="{{ q }}">
-    <select name="label" class="form-select form-select-sm">
+<div class="filter-bar d-flex flex-wrap gap-2 align-items-center justify-content-between">
+  <form class="d-flex gap-2 flex-wrap" method="get">
+    <select name="session_id" class="form-select form-select-sm" style="min-width:220px">
+      <option value="">选择 Run 以查看时序图</option>
+      {% for s in sessions %}
+      <option value="{{ s.id }}" {% if selected_session and selected_session.id == s.id %}selected{% endif %}>
+        {{ s.session_no }} · {{ s.visitor.name }} · {{ s.session_type }}
+      </option>
+      {% endfor %}
+    </select>
+    <input name="q" class="form-control form-control-sm" placeholder="会话编号" value="{{ q }}" style="width:140px">
+    <select name="label" class="form-select form-select-sm" style="width:120px">
       <option value="">全部情绪</option>
       <option value="moved" {% if label=='moved' %}selected{% endif %}>感动</option>
       <option value="anger" {% if label=='anger' %}selected{% endif %}>愤怒</option>
       <option value="nervousness" {% if label=='nervousness' %}selected{% endif %}>紧张</option>
     </select>
-    <button class="btn btn-sm btn-primary">筛选</button>
+    <button class="btn btn-sm btn-primary">筛选 / 可视化</button>
   </form>
+  {% if selected_session %}
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('session_detail', sid=selected_session.id) }}">
+    打开 Run 协作轨迹（完整图表）
+  </a>
+  {% endif %}
 </div>
-<p class="text-muted small">展示 CLDAE 模型在线推理产生的情绪识别结果（演示数据，最近 200 条）</p>
+
+{% if selected_session and chart_records %}
+<div class="viz-hint">
+  <i class="bi bi-camera"></i>
+  当前可视化 Run：<strong>{{ selected_session.session_no }}</strong>（{{ selected_session.visitor.name }} · {{ selected_session.session_type }}）。情绪 Agent 产出可截图用于论文插图。
+</div>
+<div id="emotionVizRoot" class="mb-4">
+  <div class="chart-panel">
+    <div class="chart-caption"><strong>图示 · 情绪概率时序</strong></div>
+    <div class="chart-box chart-box-lg"><canvas id="chartProbTimeline"></canvas></div>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-5">
+      <div class="chart-panel">
+        <div class="chart-caption"><strong>图示 · 情绪类别分布</strong></div>
+        <div class="chart-box chart-box-sm"><canvas id="chartEmotionDist"></canvas></div>
+      </div>
+    </div>
+    <div class="col-md-7">
+      <div class="chart-panel">
+        <div class="chart-caption"><strong>图示 · 识别置信度时序</strong></div>
+        <div class="chart-box chart-box-sm"><canvas id="chartConfidence"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="chart-panel">
+    <div class="chart-caption"><strong>图示 · 预测标签序列</strong></div>
+    <div id="labelSequence"></div>
+  </div>
+</div>
+{% elif selected_session %}
+<div class="alert alert-warning">该会话暂无情绪记录。</div>
+{% else %}
+<p class="text-muted small">展示 CLDAE 模型在线推理产生的情绪识别结果（演示数据，最近 200 条）。选择上方会话可查看时序可视化。</p>
+{% endif %}
+
 <div class="card"><div class="card-body p-0">
 <table class="table table-hover mb-0">
 <thead><tr><th>时间</th><th>会话</th><th>来访者</th><th>识别结果</th><th>置信度</th><th>概率分布</th></tr></thead>
@@ -28,6 +76,21 @@
   <td>{{ (r.confidence * 100)|round(1) }}%</td>
   <td class="small text-muted">M{{ (r.prob_moved*100)|int }}% A{{ (r.prob_anger*100)|int }}% N{{ (r.prob_nervousness*100)|int }}%</td>
 </tr>
+{% else %}
+<tr><td colspan="6" class="text-center text-muted py-4">暂无记录</td></tr>
 {% endfor %}
 </tbody></table></div></div>
+{% endblock %}
+
+{% block scripts %}
+{% if selected_session and chart_records %}
+<script>
+  const emotionRecords = {{ chart_records|tojson }};
+  EmotionCharts.renderAll(document.getElementById("emotionVizRoot"), emotionRecords, {
+    probTitle: "CLDAE 三分类概率时序曲线（{{ selected_session.session_no }}）",
+    distTitle: "会话情绪类别分布",
+    confTitle: "识别置信度时序（点色=预测类别）",
+  });
+</script>
+{% endif %}
 {% endblock %}

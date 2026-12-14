@@ -1,49 +1,108 @@
 {% extends "base.html" %}
 {% block title %}{{ sess.session_no }}{% endblock %}
-{% block page_title %}筛查会话详情{% endblock %}
+{% block page_title %}筛查运行 · 协作轨迹{% endblock %}
 {% block content %}
-<a href="{{ url_for('session_list') }}" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left"></i> 返回</a>
-<div class="row g-3">
+<a href="{{ url_for('session_list') }}" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left"></i> 返回运行列表</a>
+
+<div class="agent-pipeline mb-4">
+  <div class="agent-pipeline-step {% if True %}is-done{% endif %}">
+    <span class="step-no">Run</span>
+    <div>
+      <strong>编排上下文</strong>
+      <small>{{ sess.session_no }} · {{ sess.status }}</small>
+    </div>
+  </div>
+  <div class="agent-pipeline-arrow"><i class="bi bi-chevron-right"></i></div>
+  <div class="agent-pipeline-step {% if emotions %}is-done{% endif %}">
+    <span class="step-no">1</span>
+    <div>
+      <strong>情绪识别 Agent</strong>
+      <small>{% if emotions %}{{ emotions|length }} 条窗口{% else %}待运行{% endif %}</small>
+    </div>
+  </div>
+  <div class="agent-pipeline-arrow"><i class="bi bi-chevron-right"></i></div>
+  <div class="agent-pipeline-step {% if sess.assessment %}is-done{% endif %}">
+    <span class="step-no">2</span>
+    <div>
+      <strong>风险评估 Agent</strong>
+      <small>{% if sess.assessment %}{{ sess.assessment.risk_label }}{% else %}待决策{% endif %}</small>
+    </div>
+  </div>
+  <div class="agent-pipeline-arrow"><i class="bi bi-chevron-right"></i></div>
+  <div class="agent-pipeline-step {% if sess.report %}is-done{% endif %}">
+    <span class="step-no">3</span>
+    <div>
+      <strong>报告生成 Agent</strong>
+      <small>{% if sess.report %}已产出{% else %}待生成{% endif %}</small>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
   <div class="col-lg-6">
     <div class="card mb-3">
-      <div class="card-header bg-white"><strong>会话信息</strong></div>
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <strong>Run 上下文</strong>
+        <a href="{{ url_for('session_form', sid=sess.id) }}" class="btn btn-sm btn-outline-secondary">编辑</a>
+      </div>
       <div class="card-body">
         <div class="detail-grid">
-          <div class="detail-item"><div class="k">编号</div><div class="v">{{ sess.session_no }}</div></div>
+          <div class="detail-item"><div class="k">运行编号</div><div class="v">{{ sess.session_no }}</div></div>
           <div class="detail-item"><div class="k">来访者</div><div class="v"><a href="{{ url_for('visitor_detail', vid=sess.visitor_id) }}">{{ sess.visitor.name }}</a></div></div>
           <div class="detail-item"><div class="k">类型</div><div class="v">{{ sess.session_type }}</div></div>
           <div class="detail-item"><div class="k">状态</div><div class="v">{{ sess.status }}</div></div>
           <div class="detail-item"><div class="k">时长</div><div class="v">{{ sess.duration_minutes or '—' }} 分钟</div></div>
           <div class="detail-item"><div class="k">PHQ-9 / GAD-7</div><div class="v">{{ sess.phq9_score or '—' }} / {{ sess.gad7_score or '—' }}</div></div>
+          <div class="detail-item"><div class="k">感知设备</div><div class="v">{% if sess.device %}{{ sess.device.name }}{% else %}—{% endif %}</div></div>
+          <div class="detail-item"><div class="k">操作者</div><div class="v">{% if sess.operator %}{{ sess.operator.display_name }}{% else %}—{% endif %}</div></div>
         </div>
       </div>
     </div>
-    {% if sess.assessment %}
-    <div class="card mb-3">
-      <div class="card-header bg-white"><strong>健康评估</strong></div>
+
+    <div class="card mb-3 trace-step">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <strong><span class="trace-badge">Step 2</span> 风险评估 Agent · 决策</strong>
+        {% if sess.assessment %}
+        <a href="{{ url_for('assessment_detail', aid=sess.assessment.id) }}" class="btn btn-sm btn-outline-primary">决策详情</a>
+        {% endif %}
+      </div>
       <div class="card-body">
+        {% if sess.assessment %}
         <p><span class="badge bg-{{ RISK_BADGE[sess.assessment.risk_level] }} fs-6">{{ sess.assessment.risk_label }}</span></p>
         <p>负性情绪占比：<strong>{{ (sess.assessment.negative_ratio * 100)|round(1) }}%</strong></p>
         <p>波动指数：{{ sess.assessment.volatility_index }}</p>
         <p class="mb-0">{{ sess.assessment.suggestion }}</p>
-        <a href="{{ url_for('assessment_detail', aid=sess.assessment.id) }}" class="btn btn-sm btn-outline-primary mt-2">查看评估详情</a>
+        {% else %}
+        <p class="text-muted mb-0">本 Run 尚未产生评估决策。</p>
+        {% endif %}
       </div>
     </div>
-    {% endif %}
-    {% if sess.report %}
-    <div class="card">
-      <div class="card-header bg-white"><strong>筛查报告</strong></div>
-      <div class="card-body">
-        <p>{{ sess.report.title }}</p>
+
+    <div class="card trace-step">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <strong><span class="trace-badge">Step 3</span> 报告生成 Agent · 产出</strong>
+        {% if sess.report %}
         <a href="{{ url_for('report_detail', rid=sess.report.id) }}" class="btn btn-sm btn-primary">查看完整报告</a>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% if sess.report %}
+        <p class="mb-0">{{ sess.report.title }}</p>
+        {% else %}
+        <p class="text-muted mb-0">本 Run 尚未生成报告。</p>
+        {% endif %}
       </div>
     </div>
-    {% endif %}
   </div>
+
   <div class="col-lg-6">
-    <div class="card">
-      <div class="card-header bg-white"><strong>CLDAE 情绪识别记录（{{ emotions|length }} 条）</strong></div>
-      <div class="card-body p-0" style="max-height:480px;overflow:auto">
+    <div class="card h-100 trace-step">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <strong><span class="trace-badge">Step 1</span> 情绪识别 Agent · 运行记录（{{ emotions|length }}）</strong>
+        <a href="{{ url_for('emotion_list', session_id=sess.id) }}" class="btn btn-sm btn-outline-primary">Agent 记录页</a>
+      </div>
+      <div class="card-body p-0" style="max-height:520px;overflow:auto">
+        {% if emotions %}
         <table class="table table-sm mb-0">
           <thead><tr><th>时间</th><th>情绪</th><th>置信度</th></tr></thead>
           <tbody>
@@ -56,8 +115,60 @@
           {% endfor %}
           </tbody>
         </table>
+        {% else %}
+        <div class="p-4 text-muted">暂无情绪识别运行记录。</div>
+        {% endif %}
       </div>
     </div>
   </div>
 </div>
+
+{% if emotions %}
+<div class="viz-hint">
+  <i class="bi bi-camera"></i>
+  <strong>情绪 Agent 可视化 · 论文插图区</strong>：下方图表可直接截图用于正文（建议浏览器全屏后按区域裁剪）。含概率时序、类别分布、置信度与标签序列。
+</div>
+
+<div id="sessionVizRoot">
+  <div class="chart-panel">
+    <div class="chart-caption"><strong>图示 · 情绪概率时序</strong> — 各采样窗口上 CLDAE 对感动 / 愤怒 / 紧张的 softmax 概率</div>
+    <div class="chart-box chart-box-lg"><canvas id="chartProbTimeline"></canvas></div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <div class="chart-panel h-100">
+        <div class="chart-caption"><strong>图示 · 情绪类别分布</strong> — 本 Run 内预测标签占比</div>
+        <div class="chart-box chart-box-sm"><canvas id="chartEmotionDist"></canvas></div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="chart-panel h-100">
+        <div class="chart-caption"><strong>图示 · 识别置信度时序</strong> — 折线为置信度，散点颜色表示该时刻预测类别</div>
+        <div class="chart-box chart-box-sm"><canvas id="chartConfidence"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-panel">
+    <div class="chart-caption"><strong>图示 · 预测标签序列</strong> — 时间轴上的类别色带（蓝=感动，红=愤怒，橙=紧张）</div>
+    <div id="labelSequence"></div>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-light border">本 Run 暂无情绪识别记录，无法绘制时序图。</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if emotions %}
+<script>
+  const emotionRecords = {{ emotion_chart_data|tojson }};
+  EmotionCharts.renderAll(document.getElementById("sessionVizRoot"), emotionRecords, {
+    probTitle: "CLDAE 三分类概率时序曲线（{{ sess.session_no }}）",
+    distTitle: "Run 情绪类别分布",
+    confTitle: "识别置信度时序（点色=预测类别）",
+  });
+</script>
+{% endif %}
 {% endblock %}
